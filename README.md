@@ -3,6 +3,7 @@
 **Check a message before it costs you.** Paste a suspicious SMS, WhatsApp message or email, or upload a screenshot. Jhaansa tells you if it is a scam, marks the exact words that give it away, and tells you what to do next: call 1930, report the number on Chakshu, and warn your family with a ready-made WhatsApp message.
 
 **Live:** https://jhaansa.vercel.app
+**Demo video (2:55):** https://drive.google.com/file/d/1iZhjV8ff5mOu_OkoxGlwM5_grJrZrf28/view?usp=sharing
 
 Built solo by Daanial Baig for **Rack It Up 2026**, theme **AI for Everyday India**, in the 48-hour window (11–13 Dec 2026).
 
