@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jhaansa: is this message a scam?</title>
+    <meta name="description" content="Paste an SMS, WhatsApp message or screenshot. Jhaansa shows the exact words that give a scam away and tells you what to do: call 1930, report on Chakshu, warn your family." />
+    <meta property="og:title" content="Jhaansa: is this message a scam?" />
+    <meta property="og:description" content="Check a suspicious message before you pay, click or call back. English, Hinglish, Hindi and Marathi." />
+    <meta name="theme-color" content="#12163a" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,500..800&family=Mukta:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Rough ink edge for the verdict stamp -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="ink">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+      </filter>
+    </svg>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
