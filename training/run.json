@@ -1,0 +1,17 @@
+{
+  "dataset_id": "7a0e4524-193c-4f2e-a50b-ea9a4db06920",
+  "run_id": "d131a9d1-a31d-4d1c-b0f6-23323f823eb8",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "started": "2026-12-13 14:29",
+  "last_status": {
+    "status": "running",
+    "model": "Qwen/Qwen3.5-4B",
+    "iterations_completed": "0.0",
+    "max_iterations": "3.0",
+    "best_win_rate": null,
+    "target_win_rate": "0.7",
+    "download_available": "False",
+    "completed_at": null,
+    "error": null
+  }
+}

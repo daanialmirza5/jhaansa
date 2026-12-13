@@ -54,8 +54,8 @@ def cmd_models() -> None:
     for m in getattr(hosted, "data", hosted):
         print(" ", getattr(m, "id", m), "|", getattr(m, "display_name", "") or "")
     print("\nAutoScientist base models:")
-    for m in getattr(c.autoscientist.list_models(), "data", []):
-        print(" ", getattr(m, "id", m))
+    for m in getattr(c.autoscientist.list_models(), "models", []):
+        print(" ", m.id, "|", m.model_size, "|", ", ".join(m.methods or []))
 
 
 def cmd_ping(model: str) -> None:

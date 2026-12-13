@@ -33,14 +33,19 @@ If the AI is slow or unavailable, the offline result stays on screen, so the app
 
 ## Results so far
 
-From `training/eval.json` (offline rules; the AI model's row is added when `eval.ts --model` runs):
+From `training/eval.json`, run on 13 Dec 2026. The live AI check uses `gemma-4-31b-it` served by Adaption, for text and screenshots.
 
 | Checker | Test set | Accuracy | Scams caught | Genuine wrongly flagged |
 |---|---|---|---|---|
 | Offline rules | 120 template messages | 100% | 90/90 | 0/30 |
 | Offline rules | 24 hand-written messages | 87.5% | 13/14 | 2/10 |
+| Gemma 4 31B via Adaption | 24 hand-written + 40 template messages | 100% | 38/38 | 0/26 |
 
-The template set comes from the same generator as the training data, so it flatters the rules; the hand-written set uses different wording and is the fairer number.
+The template set comes from the same generator as the training data, so it flatters the rules; the hand-written set uses different wording and is the fairer number. The model got right all three hand-written messages the rules missed (a stock-tips scam, plus genuine Ola and Flipkart messages the rules flagged), with 0 failed calls at about 4 seconds a check.
+
+We also compared Qwen 3.8 27B on the hand-written set: it was right on every call that returned, but 7 of 24 calls failed, so Gemma 4 31B is the live model.
+
+AutoScientist run `d131a9d1` (Qwen3.5-4B, 2,400 rows, up to 3 iterations) started on 13 Dec; check progress with `python training/adaption_train.py status`.
 
 ## Tech
 
