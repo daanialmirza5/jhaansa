@@ -1,0 +1,96 @@
+# Jhaansa (झांसा)
+
+**Check a message before it costs you.** Paste a suspicious SMS, WhatsApp message or email, or upload a screenshot. Jhaansa tells you if it is a scam, marks the exact words that give it away, and tells you what to do next: call 1930, report the number on Chakshu, and warn your family with a ready-made WhatsApp message.
+
+Live: https://jhaansa.vercel.app
+
+Built solo for **Rack It Up 2026**, theme **AI for Everyday India**, in the 48-hour window (11–13 Dec 2026).
+
+## Who it is for
+
+The people who get these messages and are not sure: parents, grandparents, first-time UPI users, students looking for part-time work. In 2024 Indians reported 36.4 lakh financial fraud incidents and lost ₹22,845 crore, three times the 2023 loss (Ministry of Home Affairs, in Parliament, July 2025). Most of it starts with one message: a fake "digital arrest" by police, a KYC or account-block warning, an electricity disconnection notice, a part-time "task" job, a "sent by mistake" UPI refund.
+
+Existing tools either block numbers after many people report them (Truecaller, Chakshu) or explain scams in general (awareness posts). Neither answers the question a scared person has right now: *is this message, the one in front of me, a con, and what exactly do I do?*
+
+## What it does
+
+1. **Paste or upload.** Text in English, Hinglish, Hindi or Marathi, or a screenshot.
+2. **Instant offline check.** 12 rule families (threats and deadlines, fake authority, payment requests, OTP/PIN/KYC requests, look-alike and short links, APKs and screen-sharing apps, call-back numbers, prizes, task jobs, secrecy, "sent by mistake") run in the browser in milliseconds. Nothing leaves the phone for this step.
+3. **AI check through Adaption.** The message, plus what the rules found, goes to a model served by [Adaption](https://adaptionlabs.ai). It returns a structured verdict: scam / suspicious / safe, the scam type, the exact giveaway quotes, why each is a warning sign, steps to take, and a family alert, written in the language the user picked. Screenshots are read by a vision model in the same call.
+4. **The answer, on the message itself.** The giveaway phrases are highlighted in the message, and on wide screens a line runs from each one to its explanation, like labels on an exhibit. A verdict stamp says it plainly (*Jhaansa / धोखा है*, *Savdhaan*, or *Theek hai*) next to a 0–100 risk score.
+5. **The con, in four moves.** Every flag is tagged with the move it belongs to: **Bait** (fake officer, bank, prize, job), **Pressure** (deadline, threat), **Isolate** (stay on the call, tell no one), **Ask** (pay, OTP, link, app). Seeing the pattern helps people catch the next scam on their own.
+6. **Act.** Call 1930, open Chakshu and cybercrime.gov.in, or send the warning to the family WhatsApp group in one tap.
+
+If the AI is slow or unavailable, the offline result stays on screen, so the app always answers.
+
+## How Adaption is used
+
+| Where | What |
+|---|---|
+| Live app (`api/check.ts`) | Every check calls Adaption's OpenAI-compatible `POST /api/v1/chat/completions` with a scam-analysis system prompt, the rule-engine hints and the message or screenshot. The key stays on the server. |
+| Training (`training/`) | `make_dataset.py` builds 2,400 labelled prompt/completion pairs (scams in 8 families and genuine look-alikes: OTPs, debit alerts, bills, deliveries) in English, Hinglish and Hindi. `adaption_train.py` uploads it and runs **AutoScientist** to fine-tune a small model (Qwen3.5-4B by default) for this exact task, which places it on Adaption's leaderboard. |
+| Evaluation (`scripts/eval.ts`) | Scores the offline rules and the live Adaption model on a held-out set and a hand-written set, through the same `api/check.ts` the website uses. Results go to `training/eval.json`. |
+
+## Results so far
+
+From `training/eval.json` (offline rules; the AI model's row is added when `eval.ts --model` runs):
+
+| Checker | Test set | Accuracy | Scams caught | Genuine wrongly flagged |
+|---|---|---|---|---|
+| Offline rules | 120 template messages | 100% | 90/90 | 0/30 |
+| Offline rules | 24 hand-written messages | 87.5% | 13/14 | 2/10 |
+
+The template set comes from the same generator as the training data, so it flatters the rules; the hand-written set uses different wording and is the fairer number.
+
+## Tech
+
+- React 19 + TypeScript + Vite, plain CSS (Anek Devanagari and Mukta, both made for Indian scripts)
+- Vercel (static site + one serverless function)
+- Adaption: hosted inference API, AutoScientist fine-tuning, Python SDK
+- Vitest for the rule engine (16 tests)
+
+```
+browser ──► offline rules (src/engine/signals.ts) ──► instant verdict
+   │
+   └──► /api/check (Vercel) ──► Adaption chat completions ──► JSON verdict ──► validated (report.ts) ──► highlighted message + steps
+```
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # add ADAPTION_API_KEY and ADAPTION_MODEL to use the AI check
+npm run dev                  # http://localhost:5173 ; /api/check works locally too
+npm test                     # rule-engine tests
+npx vite-node scripts/eval.ts --model 20   # score rules + model
+```
+
+Training:
+
+```bash
+pip install "adaption>=0.16"
+python training/make_dataset.py
+python training/adaption_train.py models   # pick a hosted model for ADAPTION_MODEL
+python training/adaption_train.py train    # upload + start AutoScientist
+python training/adaption_train.py status
+```
+
+## Privacy
+
+Messages are not stored. The offline check never leaves the device. The AI check sends the message to Adaption only to produce the answer.
+
+## Limits
+
+- Jhaansa can be wrong. It says so on every result and always points to the official app or helpline when money is involved.
+- The training data is synthetic (template-generated from scam patterns reported in India). All names, numbers, UPI ids and links in it are made up.
+- Marathi output relies on the model; the offline explanations are in English and Hindi.
+
+## Next
+
+- Serve the AutoScientist-trained model for the AI check once training finishes
+- A WhatsApp bot: forward a message, get the verdict back
+- Let users report new scam wording so the dataset keeps up
+
+## License
+
+MIT
