@@ -4,14 +4,14 @@
   "base_model": "Qwen/Qwen3.5-4B",
   "started": "2026-12-13 14:29",
   "last_status": {
-    "status": "running",
+    "status": "succeeded",
     "model": "Qwen/Qwen3.5-4B",
-    "iterations_completed": "0.0",
+    "iterations_completed": "2.0",
     "max_iterations": "3.0",
-    "best_win_rate": null,
+    "best_win_rate": "0.8811",
     "target_win_rate": "0.7",
-    "download_available": "False",
-    "completed_at": null,
+    "download_available": "True",
+    "completed_at": "2026-12-13 09:36:20.164000+00:00",
     "error": null
   }
 }

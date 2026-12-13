@@ -2,9 +2,11 @@
 
 **Check a message before it costs you.** Paste a suspicious SMS, WhatsApp message or email, or upload a screenshot. Jhaansa tells you if it is a scam, marks the exact words that give it away, and tells you what to do next: call 1930, report the number on Chakshu, and warn your family with a ready-made WhatsApp message.
 
-Live: https://jhaansa.vercel.app
+**Live:** https://jhaansa.vercel.app
 
-Built solo for **Rack It Up 2026**, theme **AI for Everyday India**, in the 48-hour window (11–13 Dec 2026).
+Built solo by Daanial Baig for **Rack It Up 2026**, theme **AI for Everyday India**, in the 48-hour window (11–13 Dec 2026).
+
+![Jhaansa checking a fake "digital arrest" message: the giveaway words are highlighted on the message, each linked to its explanation, with a scam stamp and a 97/100 risk score](docs/screenshot.jpg)
 
 ## Who it is for
 
@@ -28,7 +30,7 @@ If the AI is slow or unavailable, the offline result stays on screen, so the app
 | Where | What |
 |---|---|
 | Live app (`api/check.ts`) | Every check calls Adaption's OpenAI-compatible `POST /api/v1/chat/completions` with a scam-analysis system prompt, the rule-engine hints and the message or screenshot. The key stays on the server. |
-| Training (`training/`) | `make_dataset.py` builds 2,400 labelled prompt/completion pairs (scams in 8 families and genuine look-alikes: OTPs, debit alerts, bills, deliveries) in English, Hinglish and Hindi. `adaption_train.py` uploads it and runs **AutoScientist** to fine-tune a small model (Qwen3.5-4B by default) for this exact task, which places it on Adaption's leaderboard. |
+| Training (`training/`) | `make_dataset.py` builds 2,400 labelled prompt/completion pairs (scams in 8 families and genuine look-alikes: OTPs, debit alerts, bills, deliveries) in English, Hinglish and Hindi. `adaption_train.py` uploads it and runs **AutoScientist** to fine-tune a small model (Qwen3.5-4B) for this exact task. |
 | Evaluation (`scripts/eval.ts`) | Scores the offline rules and the live Adaption model on a held-out set and a hand-written set, through the same `api/check.ts` the website uses. Results go to `training/eval.json`. |
 
 ## Results so far
@@ -45,7 +47,7 @@ The template set comes from the same generator as the training data, so it flatt
 
 We also compared Qwen 3.8 27B on the hand-written set: it was right on every call that returned, but 7 of 24 calls failed, so Gemma 4 31B is the live model.
 
-AutoScientist run `d131a9d1` (Qwen3.5-4B, 2,400 rows, up to 3 iterations) started on 13 Dec; check progress with `python training/adaption_train.py status`.
+**AutoScientist fine-tuning:** run `d131a9d1` trained Qwen3.5-4B on the 2,400 labelled messages and **succeeded after 2 iterations with a best win rate of 88.1%**, against a target of 70%. The run details are in `training/run.json`.
 
 ## Tech
 
@@ -58,6 +60,18 @@ AutoScientist run `d131a9d1` (Qwen3.5-4B, 2,400 rows, up to 3 iterations) starte
 browser ──► offline rules (src/engine/signals.ts) ──► instant verdict
    │
    └──► /api/check (Vercel) ──► Adaption chat completions ──► JSON verdict ──► validated (report.ts) ──► highlighted message + steps
+```
+
+## Project structure
+
+```
+api/check.ts          Vercel function: calls Adaption, returns the JSON verdict
+src/engine/           offline rule engine (signals.ts), the four moves (playbook.ts),
+                      report building and validation (report.ts), samples, tests
+src/components/       the checker, the self-playing demo phone, stamp, leader lines, page sections
+training/             dataset generator, labelled data, AutoScientist scripts, eval results
+scripts/eval.ts       scores the rules and the live model
+docs/                 screenshot
 ```
 
 ## Run it
@@ -92,9 +106,13 @@ Messages are not stored. The offline check never leaves the device. The AI check
 
 ## Next
 
-- Serve the AutoScientist-trained model for the AI check once training finishes
+- Serve the AutoScientist-trained Qwen3.5-4B for the AI check: smaller, faster and cheaper per message
 - A WhatsApp bot: forward a message, get the verdict back
 - Let users report new scam wording so the dataset keeps up
+
+## Author
+
+Daanial Baig ([@daanialmirza5](https://github.com/daanialmirza5))
 
 ## License
 
