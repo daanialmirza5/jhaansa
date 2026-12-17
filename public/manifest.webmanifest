@@ -1,0 +1,27 @@
+{
+  "name": "Jhaansa: is this message a scam?",
+  "short_name": "Jhaansa",
+  "description": "Check a suspicious SMS, WhatsApp message or screenshot before you pay, click or call back.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b22",
+  "theme_color": "#12163a",
+  "lang": "en-IN",
+  "categories": ["utilities", "security", "finance"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "shortcuts": [
+    { "name": "Check a message", "url": "/#check", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
