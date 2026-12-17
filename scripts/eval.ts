@@ -43,6 +43,11 @@ function score(name: string, preds: { label: Row['label']; pred: Pred }[]) {
 const results: unknown[] = []
 results.push(score('offline rules, template test set', rows.map((r) => ({ label: r.label, pred: scan(r.message).verdict }))))
 results.push(score('offline rules, hand-written set', hand.map((r) => ({ label: r.label, pred: scan(r.message).verdict }))))
+// Set 2, written on 17 Dec for the semi-final, never used to tune the rules.
+const hand2 = read('training/data/handwritten-v2.jsonl')
+results.push(score('offline rules, hand-written set 2 (new)', hand2.map((r) => ({ label: r.label, pred: scan(r.message).verdict }))))
+const misses = hand2.filter((r) => (scan(r.message).verdict === 'safe') !== (r.label === 'safe'))
+if (misses.length) console.log('set 2 misses:', misses.map((r) => `[${r.label}] ${r.message.slice(0, 70)}`))
 
 const i = process.argv.indexOf('--model')
 if (i !== -1) {
@@ -70,4 +75,35 @@ if (i !== -1) {
   results.push({ ...s, failed_calls: failed, avg_seconds: +((Date.now() - t0) / 1000 / sample.length).toFixed(1) })
 }
 
-writeFileSync('training/eval.json', JSON.stringify({ when: new Date().toISOString(), test_rows: rows.length, handwritten_rows: hand.length, results }, null, 2))
+// --set2 scores the live model on hand-written set 2 as well.
+if (process.argv.includes('--set2')) {
+  const { POST } = await import('../api/check')
+  const preds: { label: Row['label']; pred: Pred }[] = []
+  let failed = 0
+  const t0 = Date.now()
+  // JHAANSA_URL=https://jhaansa.vercel.app scores the deployed site (no key needed on this machine)
+  const live = process.env.JHAANSA_URL
+  let model = process.env.ADAPTION_MODEL ?? ''
+  for (const r of hand2) {
+    const body = JSON.stringify({ text: r.message, lang: 'en', hints: hintsFor(r.message) })
+    const res: Response = live
+      ? await fetch(`${live}/api/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+      : await POST(new Request('http://x/api/check', { method: 'POST', body }))
+    const d = (await res.json()) as { report?: { verdict?: Pred }; model?: string }
+    if (!res.ok || !d.report?.verdict) {
+      failed++
+      continue
+    }
+    model = d.model ?? model
+    preds.push({ label: r.label, pred: d.report.verdict })
+    process.stdout.write('.')
+  }
+  console.log()
+  const s = score(`model ${model} via Adaption${live ? ' (deployed site)' : ''}, hand-written set 2`, preds)
+  results.push({ ...s, failed_calls: failed, avg_seconds: +((Date.now() - t0) / 1000 / hand2.length).toFixed(1) })
+}
+
+// Model runs keep their own file, so an offline-only run never overwrites a model result.
+const out = process.argv.includes('--set2') ? 'training/eval-set2.json' : i !== -1 ? 'training/eval.json' : 'training/eval-offline.json'
+writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), test_rows: rows.length, handwritten_rows: hand.length, handwritten2_rows: hand2.length, results }, null, 2))
+console.log('wrote', out)

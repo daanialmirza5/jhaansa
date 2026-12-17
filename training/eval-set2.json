@@ -1,0 +1,42 @@
+{
+  "when": "2026-12-16T21:58:02.993Z",
+  "test_rows": 120,
+  "handwritten_rows": 24,
+  "handwritten2_rows": 32,
+  "results": [
+    {
+      "name": "offline rules, template test set",
+      "n": 120,
+      "accuracy": 1,
+      "scam_caught": "90/90",
+      "genuine_wrongly_flagged": "0/30",
+      "strict_scam_verdicts": 65
+    },
+    {
+      "name": "offline rules, hand-written set",
+      "n": 24,
+      "accuracy": 0.875,
+      "scam_caught": "13/14",
+      "genuine_wrongly_flagged": "2/10",
+      "strict_scam_verdicts": 9
+    },
+    {
+      "name": "offline rules, hand-written set 2 (new)",
+      "n": 32,
+      "accuracy": 1,
+      "scam_caught": "19/19",
+      "genuine_wrongly_flagged": "0/13",
+      "strict_scam_verdicts": 13
+    },
+    {
+      "name": "model gemma-4-31b-it via Adaption (deployed site), hand-written set 2",
+      "n": 32,
+      "accuracy": 0.969,
+      "scam_caught": "19/19",
+      "genuine_wrongly_flagged": "1/13",
+      "strict_scam_verdicts": 19,
+      "failed_calls": 0,
+      "avg_seconds": 2.7
+    }
+  ]
+}
