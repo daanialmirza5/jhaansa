@@ -9,6 +9,26 @@ Built solo by Daanial Baig for **Rack It Up 2026**, theme **AI for Everyday Indi
 
 ![Jhaansa checking a fake "digital arrest" message: the giveaway words are highlighted on the message, each linked to its explanation, with a scam stamp and a 97/100 risk score](docs/screenshot.jpg)
 
+## New since the hack (semi-final, 17 Dec 2026)
+
+Jhaansa is in the Rack It Up semi-finals (top 10, AI for Everyday India). Since the 48-hour build it is easier to reach, harder to fool and more useful after a scam:
+
+| Added | What it does |
+|---|---|
+| **Link, UPI ID and number inspector** (`src/engine/links.ts`) | Checks every link, UPI ID, email and phone number in the message, on the device. It knows the real domains of 35 banks, payment apps, couriers, telecoms and government offices. It flags look-alikes (`sbi-kyc-update.xyz`, `onlines8i.com`, typo-squats like `flipkrat.com`, letters from other alphabets), short links that hide where they go, UPI IDs named after a bank or "police", and foreign numbers posing as Indian officials. Every finding names the real address. |
+| **Installable app + share target** | Install Jhaansa from the browser. On Android it appears in the share menu: share a message from WhatsApp or SMS and it is checked straight away (`public/manifest.webmanifest`, `share_target`). |
+| **Works offline** | A service worker (`public/sw.js`) keeps the app on the phone, so the on-device check opens and answers with no internet. An offline bar says so. |
+| **Read aloud** | Reads the verdict and the steps in English, Hindi or Marathi, for parents and grandparents who find long text hard. |
+| **Complaint pack** | Fills in what 1930 and cybercrime.gov.in ask for: scam type, time, sender, every number, link and UPI ID (with what each one is), and the exact message. You add the amount and UTR, copy it, and file. |
+
+Bugs fixed:
+- **SBI's real website was flagged as a suspicious link.** The keyword rule read "sbi" + ".co" in `sbi.co.in` as a cheap web address. The inspector now clears links it knows are official.
+- **The same link could be explained twice** (as "suspicious link" and as "pretends to be SBI"). Only the more specific explanation is kept.
+
+![A fake SBI KYC message shared into Jhaansa: scam verdict at 99/100, and the new "What's inside this message" panel showing the look-alike link, the SBI-named UPI ID and the +92 Pakistan number](docs/semifinal-result.jpg)
+
+Measured on a **new hand-written test set** (32 messages, written on 17 Dec for the semi-final and never used to tune the rules), see the table under Results.
+
 ## Who it is for
 
 The people who get these messages and are not sure: parents, grandparents, first-time UPI users, students looking for part-time work. In 2024 Indians reported 36.4 lakh financial fraud incidents and lost ₹22,845 crore, three times the 2023 loss (Ministry of Home Affairs, in Parliament, July 2025). Most of it starts with one message: a fake "digital arrest" by police, a KYC or account-block warning, an electricity disconnection notice, a part-time "task" job, a "sent by mistake" UPI refund.
@@ -44,7 +64,15 @@ From `training/eval.json`, run on 13 Dec 2026. The live AI check uses `gemma-4-3
 | Offline rules | 24 hand-written messages | 87.5% | 13/14 | 2/10 |
 | Gemma 4 31B via Adaption | 24 hand-written + 40 template messages | 100% | 38/38 | 0/26 |
 
-The template set comes from the same generator as the training data, so it flatters the rules; the hand-written set uses different wording and is the fairer number. The model got right all three hand-written messages the rules missed (a stock-tips scam, plus genuine Ola and Flipkart messages the rules flagged), with 0 failed calls at about 4 seconds a check.
+**Semi-final, 17 Dec 2026**, on hand-written set 2 (`training/data/handwritten-v2.jsonl`: 19 scams, 13 genuine look-alikes such as bank credits, OTPs, bills and a relative's foreign number; results in `training/eval-set2.json`):
+
+| Checker | Scams caught | Firm "scam" verdicts | Genuine wrongly flagged |
+|---|---|---|---|
+| Offline rules, before the inspector | 19/19 | 5/19 | 0/13 |
+| Offline rules, with the inspector | 19/19 | **13/19** | 0/13 |
+| Gemma 4 31B via Adaption, through the deployed site | 19/19 | 19/19 | 1/13 (0 failed calls, 2.7 s a check) |
+
+The inspector does not change what gets a warning on this set; it turns 8 vague "suspicious" answers into clear "this is a scam" answers, each with the reason (the real website, the fake UPI ID, the foreign number). The template set comes from the same generator as the training data, so it flatters the rules; the hand-written sets use different wording and are the fairer numbers. The model got right all three hand-written messages the rules missed (a stock-tips scam, plus genuine Ola and Flipkart messages the rules flagged), with 0 failed calls at about 4 seconds a check.
 
 We also compared Qwen 3.8 27B on the hand-written set: it was right on every call that returned, but 7 of 24 calls failed, so Gemma 4 31B is the live model.
 
@@ -55,7 +83,9 @@ We also compared Qwen 3.8 27B on the hand-written set: it was right on every cal
 - React 19 + TypeScript + Vite, plain CSS (Anek Devanagari and Mukta, both made for Indian scripts)
 - Vercel (static site + one serverless function)
 - Adaption: hosted inference API, AutoScientist fine-tuning, Python SDK
-- Vitest for the rule engine (16 tests)
+- Vitest: 31 tests (rule engine and the link / UPI / number inspector)
+- Installable PWA: web app manifest with a share target, service worker for offline use
+- Web Speech API for Read aloud (no audio leaves the phone)
 
 ```
 browser ──► offline rules (src/engine/signals.ts) ──► instant verdict
@@ -67,9 +97,11 @@ browser ──► offline rules (src/engine/signals.ts) ──► instant verdic
 
 ```
 api/check.ts          Vercel function: calls Adaption, returns the JSON verdict
-src/engine/           offline rule engine (signals.ts), the four moves (playbook.ts),
-                      report building and validation (report.ts), samples, tests
-src/components/       the checker, the self-playing demo phone, stamp, leader lines, page sections
+src/engine/           offline rule engine (signals.ts), link / UPI / number inspector (links.ts),
+                      the four moves (playbook.ts), report building and validation (report.ts), samples, tests
+src/components/       the checker, evidence panel, read aloud and complaint pack (Extras.tsx),
+                      the self-playing demo phone, stamp, leader lines, page sections
+public/               app manifest (share target), service worker, app icons
 training/             dataset generator, labelled data, AutoScientist scripts, eval results
 scripts/eval.ts       scores the rules and the live model
 docs/                 screenshot
@@ -82,7 +114,9 @@ npm install
 cp .env.example .env.local   # add ADAPTION_API_KEY and ADAPTION_MODEL to use the AI check
 npm run dev                  # http://localhost:5173 ; /api/check works locally too
 npm test                     # rule-engine tests
-npx vite-node scripts/eval.ts --model 20   # score rules + model
+npx vite-node scripts/eval.ts              # score the offline rules -> training/eval-offline.json
+npx vite-node scripts/eval.ts --model 20   # score rules + model     -> training/eval.json
+JHAANSA_URL=https://jhaansa.vercel.app npx vite-node scripts/eval.ts --set2   # set 2 through the live site
 ```
 
 Training:
@@ -104,11 +138,14 @@ Messages are not stored. The offline check never leaves the device. The AI check
 - Jhaansa can be wrong. It says so on every result and always points to the official app or helpline when money is involved.
 - The training data is synthetic (template-generated from scam patterns reported in India). All names, numbers, UPI ids and links in it are made up.
 - Marathi output relies on the model; the offline explanations are in English and Hindi.
+- The inspector knows 35 brands and offices. A site it does not know is shown as "Unverified", never as safe.
+- Read aloud uses the voices installed on the phone; some phones have no Marathi voice and read it with a Hindi one.
 
 ## Next
 
 - Serve the AutoScientist-trained Qwen3.5-4B for the AI check: smaller, faster and cheaper per message
 - A WhatsApp bot: forward a message, get the verdict back
+- Grow the inspector's list of official domains and check new links against public phishing lists
 - Let users report new scam wording so the dataset keeps up
 
 ## Author
