@@ -1,6 +1,7 @@
 // Offline scam-signal engine. Runs in the browser with no network, so the app
 // still gives a useful answer when the model is slow or unavailable. The model
 // (via Adaption) gets these signals as hints and writes the final explanation.
+import { inspect, type Evidence } from './links'
 
 export type Verdict = 'scam' | 'suspicious' | 'safe'
 
@@ -17,6 +18,8 @@ export type SignalId =
   | 'isolation'
   | 'remote'
   | 'refund'
+  | 'impostor'
+  | 'foreign'
 
 export interface Span {
   start: number
@@ -278,6 +281,42 @@ export function scan(text: string): LocalResult {
       // Several separate phrases of the same kind make the signal stronger.
       signals.push({ id: rule.id, weight: rule.weight + (spans.length >= 3 ? 1 : 0), label: rule.label, why: rule.why, spans })
     }
+  }
+  // Look inside every link, UPI ID and number (links.ts): borrowed names and foreign numbers.
+  const evidence = inspect(text)
+  const asSpan = (e: Evidence): Span => ({ start: e.start, end: e.end, text: e.text })
+  // The keyword rule above sees "sbi" + ".co" in sbi.co.in; the inspector knows that is SBI's real site.
+  const real = evidence.filter((e) => e.kind === 'link' && e.status === 'official')
+  const linkSig = signals.find((s) => s.id === 'link')
+  if (linkSig && real.length) {
+    linkSig.spans = linkSig.spans.filter((s) => !real.some((r) => s.start < r.end && r.start < s.end))
+    if (!linkSig.spans.length) signals.splice(signals.indexOf(linkSig), 1)
+  }
+  const fakes = evidence.filter((e) => e.status === 'lookalike')
+  if (fakes.length) {
+    signals.push({
+      id: 'impostor',
+      weight: 3,
+      label: 'Pretends to be a bank or office',
+      why: fakes[0].note,
+      spans: fakes.map(asSpan),
+    })
+  }
+  // The same link should not be explained twice: "pretends to be SBI" says more than "suspicious link".
+  const linkSig2 = signals.find((s) => s.id === 'link')
+  if (linkSig2 && fakes.length) {
+    linkSig2.spans = linkSig2.spans.filter((s) => !fakes.some((f) => s.start < f.end && f.start < s.end))
+    if (!linkSig2.spans.length) signals.splice(signals.indexOf(linkSig2), 1)
+  }
+  const shady = evidence.filter((e) => e.kind === 'link' && (e.status === 'hidden' || e.status === 'risky'))
+  if (shady.length && !signals.some((s) => s.id === 'link')) {
+    const rule = RULES.find((r) => r.id === 'link')!
+    signals.push({ id: 'link', weight: rule.weight, label: rule.label, why: shady[0].note, spans: shady.map(asSpan) })
+  }
+  const foreign = evidence.filter((e) => e.status === 'foreign')
+  if (foreign.length) {
+    // weak on its own (family abroad message too); it adds up with a fake officer or a threat
+    signals.push({ id: 'foreign', weight: 1, label: 'Foreign number', why: foreign[0].note, spans: foreign.map(asSpan) })
   }
   // Each signal counts once; several different kinds of pressure together is what
   // separates a scam from an ordinary reminder that happens to mention a deadline.

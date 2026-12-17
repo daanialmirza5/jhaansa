@@ -40,6 +40,8 @@ export const STAGE_OF: Record<SignalId, Stage> = {
   prize: 'bait',
   job: 'bait',
   refund: 'bait',
+  impostor: 'bait',
+  foreign: 'bait',
   threat: 'pressure',
   isolation: 'isolate',
   remote: 'ask',
