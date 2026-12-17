@@ -3,6 +3,7 @@ import { STAGES } from '../engine/playbook'
 import { coerceReport, hintsFor, LANGS, offlineReport, type Lang, type Report } from '../engine/report'
 import { marksFor, SCAM_TYPE_LABEL } from '../engine/signals'
 import { shrinkImage } from '../image'
+import { ComplaintPack, EvidencePanel, ReadAloud } from './Extras'
 import { Leaders } from './Leaders'
 import { Stamp, STAMP } from './Stamp'
 
@@ -16,6 +17,8 @@ export interface Incoming {
   text: string
   from: string
   nonce: number
+  /** set when the message came in through the phone's share menu */
+  shared?: boolean
 }
 
 function Annotated({ text, quotes, active, onHover }: { text: string; quotes: { quote: string; n: number }[]; active: number | null; onHover: (n: number | null) => void }) {
@@ -90,6 +93,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
   const [copied, setCopied] = useState(false)
   const [active, setActive] = useState<number | null>(null)
   const [drag, setDrag] = useState(false)
+  const [shared, setShared] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const benchRef = useRef<HTMLDivElement>(null)
   const runId = useRef(0)
@@ -148,6 +152,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
     setImage(null)
     setText(incoming.text)
     setFrom(incoming.from)
+    setShared(!!incoming.shared)
     check(incoming.text, null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming?.nonce])
@@ -162,6 +167,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
     try {
       setImage(await shrinkImage(f))
       setText('')
+      setShared(false)
     } catch {
       setNotice('That file could not be opened as an image. Try a PNG or JPG screenshot.')
     }
@@ -228,6 +234,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
             <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Who sent it? (optional)" aria-label="Sender" />
           </div>
           <div className="thread">
+            {shared ? <p className="shared-chip">Shared into Jhaansa</p> : null}
             {image ? (
               <figure className="shot">
                 <img src={image} alt="Screenshot you uploaded" />
@@ -255,6 +262,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value)
+                    setShared(false) // edited by hand: no longer the message that was shared in
                     if (report) reset()
                   }}
                   onKeyDown={(e) => {
@@ -318,6 +326,9 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
               {notice ? <p className="notice">{notice}</p> : null}
 
               <p className="summary">{report.summary}</p>
+              <div className="speak-row">
+                <ReadAloud report={report} lang={lang} />
+              </div>
 
               {report.flags.length ? (
                 <div className="cards">
@@ -341,6 +352,8 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
                 </div>
               ) : null}
 
+              {shownText ? <EvidencePanel text={shownText} /> : null}
+
               {verdict !== 'safe' ? <Playbook report={report} /> : null}
 
               <div className="todo">
@@ -363,6 +376,7 @@ export function Checker({ info, incoming }: { info: ModelInfo | null; incoming: 
                     </a>
                   </div>
                 ) : null}
+                {verdict !== 'safe' && shownText ? <ComplaintPack report={report} text={shownText} from={from} /> : null}
               </div>
 
               {report.familyAlert ? (
